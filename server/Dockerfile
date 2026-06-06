@@ -49,7 +49,7 @@ RUN echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.as
   pkg-config \
   wget \
   unzip \
-  zlib1g \
+  zlib1g-dev \
   postgresql-client-14 \
   postgresql-client-15 \
   postgresql-client-16 \
@@ -95,12 +95,19 @@ COPY sources/libjxl.json sources/libjxl.sh ./
 COPY sources/libjxl-patches/ ./libjxl-patches/
 RUN ./libjxl.sh
 
-FROM base AS libraw
+FROM libjxl AS libdng
+
+COPY sources/libdng.json sources/libxmp.json sources/libdng.sh ./
+COPY sources/libdng-patches/ ./libdng-patches/
+RUN ./libdng.sh
+
+FROM libdng AS libraw
 
 COPY sources/libraw.json sources/libraw.sh ./
+COPY sources/libraw-patches/ ./libraw-patches/
 RUN ./libraw.sh
 
-FROM libraw AS imagemagick
+FROM libraw AS libvips
 
 COPY --from=libheif /usr/local/lib/ /usr/local/lib/libheif/
 COPY --from=libheif /usr/local/include/libheif/ /usr/local/include/libheif/
@@ -113,11 +120,6 @@ COPY --from=libjxl /usr/local/include/jconfig.h /usr/local/include/jmorecfg.h /u
 RUN cp -r /usr/local/lib/libheif/libheif* /usr/local/lib/libjxl/libjxl* /usr/local/lib/libjxl/libjpeg* /usr/local/lib && \
   mv /usr/local/lib/libheif/pkgconfig/* /usr/local/lib/libjxl/pkgconfig/* /usr/local/lib/pkgconfig && \
   rm -r /usr/local/lib/libheif /usr/local/lib/libjxl
-
-COPY sources/imagemagick.json sources/imagemagick.sh ./
-RUN ./imagemagick.sh
-
-FROM imagemagick AS libvips
 
 COPY sources/libvips.json sources/libvips.sh ./
 RUN ./libvips.sh
